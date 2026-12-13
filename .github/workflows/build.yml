@@ -8,7 +8,7 @@ on:
 
 env:
   REPO_URL: https://github.com/immortalwrt/immortalwrt
-  REPO_BRANCH: openwrt-24.10
+  REPO_BRANCH: openwrt-25.12
   CONFIG_FILE: configs/simax1800t.config
   TZ: Asia/Shanghai
 
@@ -180,7 +180,7 @@ jobs:
           files: firmware/*
           body: |
             SIM SIMAX1800T (MT7621, MT7905/MT7975 WiFi6, 128MB NAND, 256MB RAM) firmware.
-            Source: immortalwrt/immortalwrt openwrt-24.10, device sim_simax1800t.
+            Source: immortalwrt/immortalwrt openwrt-25.12 (kernel 6.12, apk package manager), device sim_simax1800t.
             Two variants in one release: -880MHz (stock) and -1100MHz (overclocked, untested on real hardware).
             Argon theme, OpenClash (built-in mipsle-softfloat core) + OpenList2 + TTYD + ddnsto.
             Default LAN 192.168.2.1, root with empty password, WiFi SSID 1004 (open, both bands).

@@ -2,7 +2,7 @@
 # Run inside the ImmortalWrt tree (1100MHz job only, before compile).
 # Adds a kernel patch that overclocks MT7621 880MHz -> 1100MHz.
 #
-# How it works (verified against ImmortalWrt openwrt-24.10, kernel 6.6):
+# How it works (verified against ImmortalWrt openwrt-25.12, kernel 6.12):
 # - Clock code lives in mainline drivers/clk/ralink/clk-mt7621.c
 #   (mt7621_cpu_recalc_rate), not the old arch/mips/ralink/mt7621.c.
 # - cpu_clk = ((fbdiv + 1) * xtal_clk) >> prediv_tbl[prediv] / ffiv * ffrac
@@ -16,10 +16,10 @@
 # - recalc_rate then reads back fbdiv=54, so LuCI/kernel report 1100MHz.
 set -e
 
-PATCH_DIR="target/linux/ramips/patches-6.6"
+PATCH_DIR="target/linux/ramips/patches-6.12"
 PATCH_FILE="$PATCH_DIR/999-mt7621-oc-1100mhz.patch"
 
-grep -q '^KERNEL_PATCHVER:=6.6' target/linux/ramips/Makefile || {
+grep -q '^KERNEL_PATCHVER:=6.12' target/linux/ramips/Makefile || {
   echo "ERROR: ramips KERNEL_PATCHVER is not 6.6, OC patch not verified for this kernel" >&2
   exit 1
 }
@@ -43,7 +43,7 @@ lines = [
     "",
     "--- a/drivers/clk/ralink/clk-mt7621.c",
     "+++ b/drivers/clk/ralink/clk-mt7621.c",
-    "@@ -265,6 +265,19 @@ static unsigned long mt7621_cpu_recalc_rate(struct clk_hw *hw,",
+    "@@ -275,6 +275,19 @@ static unsigned long mt7621_cpu_recalc_rate(struct clk_hw *hw,",
     " " + t + t + "break;",
     " " + t + "case 1:",
     " " + t + t + "regmap_read(memc, MEMC_REG_CPU_PLL, &pll);",

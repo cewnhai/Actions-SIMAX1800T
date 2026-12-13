@@ -9,17 +9,12 @@ grep -q '192.168.2.1' package/base-files/files/bin/config_generate
 # Root with empty password on first boot
 sed -i 's/^root:[^:]*:/root::/' package/base-files/files/etc/shadow || true
 
-# OpenList2 needs golang >= 1.25; ImmortalWrt 24.10 feed golang is older.
-# sbwml README fix for older branches: replace the golang feed package.
-# (feeds install already symlinked package/feeds/packages/golang to this path)
-rm -rf feeds/packages/lang/golang
-git clone --depth 1 https://github.com/sbwml/packages_lang_golang -b 26.x feeds/packages/lang/golang
-# sbwml repo root has no Makefile: the package Makefile is in golang/ subdir
-# (it includes ../golang-*.mk), so the real path has golang twice.
-test -f feeds/packages/lang/golang/golang/Makefile
+# OpenList2 needs golang >= 1.25. ImmortalWrt 25.12 feed golang defaults
+# to 1.26, so the 24.10-era sbwml golang replacement hack is gone.
+# Just log the feed version; if upstream ever drops below 1.25 the
+# OpenList2 build will fail loudly instead of shipping broken.
 echo "=== golang feed version ==="
-grep -E 'GO_VERSION_MAJOR_MINOR|GO_VERSION_PATCH|PKG_VERSION' \
-  feeds/packages/lang/golang/golang/Makefile | head -5 || true
+grep -E '^GO_DEFAULT_VERSION' feeds/packages/lang/golang/golang-values.mk || true
 
 # Built-in OpenClash Meta core (mipsle-softfloat for MT7621/mipsel_24kc),
 # so it works without a first download and does not eat overlay space.

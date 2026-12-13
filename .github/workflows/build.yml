@@ -1,0 +1,202 @@
+name: Build SIMAX1800T firmware (880MHz + 1100MHz)
+
+permissions:
+  contents: write
+
+on:
+  workflow_dispatch:
+
+env:
+  REPO_URL: https://github.com/immortalwrt/immortalwrt
+  REPO_BRANCH: openwrt-24.10
+  CONFIG_FILE: configs/simax1800t.config
+  TZ: Asia/Shanghai
+
+jobs:
+  build:
+    name: Build ${{ matrix.label }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: 880MHz
+            oc: false
+          - label: 1100MHz
+            oc: true
+    steps:
+      - name: Free disk space
+        uses: coder-xiaomo/free-disk-space@main
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: true
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ack antlr3 asciidoc autoconf automake autopoint binutils bison build-essential \
+          bzip2 ccache clang cmake cpio curl device-tree-compiler ecj fastjar flex gawk gettext gcc-multilib \
+          g++-multilib git gnutls-dev gperf haveged help2man intltool lib32gcc-s1 libc6-dev-i386 libelf-dev \
+          libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses-dev libpython3-dev \
+          libreadline-dev libssl-dev libtool libyaml-dev libz-dev lld llvm lrzsz mkisofs msmtp nano \
+          ninja-build p7zip p7zip-full patch pkgconf python3 python3-pip python3-ply python3-docutils \
+          python3-pyelftools qemu-utils re2c rsync scons squashfs-tools subversion swig texinfo uglifyjs \
+          upx-ucl unzip vim wget xmlto xxd zlib1g-dev zstd file
+
+      - name: Clone ImmortalWrt source
+        run: |
+          sudo timedatectl set-timezone "$TZ"
+          echo "BUILD_DATE=$(date +'%Y%m%d-%H%M%S')" >> "$GITHUB_ENV"
+          git clone --depth 1 "$REPO_URL" -b "$REPO_BRANCH" openwrt
+          cd openwrt && git log -1 --format='ImmortalWrt %H %ci %s'
+          grep -A3 'define Device/sim_simax1800t' target/linux/ramips/image/mt7621.mk
+
+      - name: DIY part 1 (third-party packages)
+        run: |
+          chmod +x "$GITHUB_WORKSPACE/scripts/diy-part1.sh"
+          cd openwrt
+          "$GITHUB_WORKSPACE/scripts/diy-part1.sh"
+
+      - name: Update and install feeds
+        working-directory: ./openwrt
+        run: |
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+
+      - name: Apply 1100MHz overclock patch
+        if: matrix.oc
+        run: |
+          chmod +x "$GITHUB_WORKSPACE/scripts/apply-oc1100.sh"
+          cd openwrt
+          "$GITHUB_WORKSPACE/scripts/apply-oc1100.sh"
+
+      - name: Load config and DIY part 2
+        run: |
+          cp "$CONFIG_FILE" openwrt/.config
+          mkdir -p openwrt/files
+          cp -r files/. openwrt/files/
+          chmod +x "$GITHUB_WORKSPACE/scripts/diy-part2.sh"
+          cd openwrt
+          "$GITHUB_WORKSPACE/scripts/diy-part2.sh"
+
+      - name: defconfig and verify selection
+        working-directory: ./openwrt
+        run: |
+          make defconfig
+          echo "=== verify device / plugins selected ==="
+          fail=0
+          for sym in \
+            CONFIG_TARGET_ramips_mt7621_DEVICE_sim_simax1800t \
+            CONFIG_PACKAGE_luci-theme-argon \
+            CONFIG_PACKAGE_luci-app-openclash \
+            CONFIG_PACKAGE_luci-app-openlist2 \
+            CONFIG_PACKAGE_openlist2 \
+            CONFIG_PACKAGE_luci-app-ttyd \
+            CONFIG_PACKAGE_luci-app-ddnsto \
+            CONFIG_PACKAGE_ddnsto \
+            CONFIG_PACKAGE_zram-swap; do
+            if grep -q "^${sym}=y" .config; then
+              echo "OK  $sym=y"
+            else
+              echo "MISSING  $sym" >&2
+              fail=1
+            fi
+          done
+          [ "$fail" = "0" ] || { echo "ERROR: required symbols not selected" >&2; exit 1; }
+
+      - name: Download packages
+        working-directory: ./openwrt
+        run: |
+          make download -j"$(nproc)"
+          find dl -size -1024c -exec rm -f {} \;
+
+      - name: Compile firmware
+        id: compile
+        working-directory: ./openwrt
+        run: |
+          echo "$(nproc) thread compile"
+          make -j"$(nproc)" || make -j1 V=s
+
+      - name: Organize firmware
+        id: organize
+        if: steps.compile.outcome == 'success'
+        env:
+          FREQ: ${{ matrix.label }}
+        run: |
+          mkdir -p firmware
+          cp -v openwrt/.config "firmware/simax1800t-${BUILD_DATE}-${FREQ}.config"
+          cd openwrt/bin/targets/ramips/mt7621
+          ls -lh *sim_simax1800t*
+          for kind in initramfs-factory initramfs-kernel squashfs-sysupgrade; do
+            src="$(ls *sim_simax1800t-${kind}.bin)"
+            test -n "$src"
+            cp -v "$src" "$GITHUB_WORKSPACE/firmware/${src%.bin}-${FREQ}.bin"
+          done
+          cd "$GITHUB_WORKSPACE/firmware"
+          ls -lh
+          # IMAGE_SIZE for this device is 125440k; warn if sysupgrade is close
+          du -h *.bin
+
+      - name: Upload firmware artifact
+        if: steps.organize.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: simax1800t-${{ matrix.label }}
+          path: firmware
+
+  release:
+    name: Publish release
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download both firmware artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: firmware
+          merge-multiple: true
+
+      - name: Checksums
+        run: |
+          cd firmware
+          ls -lh
+          sha256sum -- *.bin > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: simax1800t-${{ github.run_number }}-${{ github.run_id }}
+          name: SIMAX1800T 880MHz + 1100MHz (run ${{ github.run_number }})
+          files: firmware/*
+          body: |
+            SIM SIMAX1800T (MT7621, MT7905/MT7975 WiFi6, 128MB NAND, 256MB RAM) firmware.
+            Source: immortalwrt/immortalwrt openwrt-24.10, device sim_simax1800t.
+            Two variants in one release: -880MHz (stock) and -1100MHz (overclocked, untested on real hardware).
+            Argon theme, OpenClash (built-in mipsle-softfloat core) + OpenList2 + TTYD + ddnsto.
+            Default LAN 192.168.2.1, root with empty password, WiFi SSID 1004 (open, both bands).
+
+            Flashing (stock firmware, do NOT flash Breed):
+            1. Stock web UI (192.168.2.1, credentials on the label) -> Advanced -> Firmware upgrade:
+               upload the *-initramfs-factory-<freq>.bin of your chosen variant, wait for reboot.
+            2. Temporary system at 192.168.2.1, root / empty password. Back up the main
+               partitions (at least firmware and factory) to your computer first.
+            3. SSH: fw_printenv firmware_select -- dual-partition device, OpenWrt only boots
+               partition 1; if it shows firmware_select=2, run: fw_setenv firmware_select 1
+            4. LuCI -> System -> Backup/Flash firmware: upload the matching
+               *-squashfs-sysupgrade-<freq>.bin, do not keep settings, reboot.
+
+            Recovery: set PC IP to 192.168.1.254/24, run a TFTP server, rename
+            *-initramfs-kernel-<freq>.bin to factory.bin in the TFTP directory,
+            power on the router; it loads the temporary system, then redo steps 3-4.
+            Overclock rollback: flash the 880MHz sysupgrade from LuCI (no keep-settings),
+            or recover via TFTP as above.

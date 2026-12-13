@@ -3,7 +3,7 @@
 晨讯 SIM AX18T 电信版 SIMAX1800T（MT7621、MT7905/MT7975 WiFi6 AX1800、
 128MB NAND、256MB RAM、1 WAN + 3 LAN、无 USB）固件云编译，默频 + 超频双版本。
 
-- 源码：[immortalwrt/immortalwrt](https://github.com/immortalwrt/immortalwrt) `openwrt-24.10`（内核 6.6）
+- 源码：[immortalwrt/immortalwrt](https://github.com/immortalwrt/immortalwrt) `openwrt-25.12`（内核 6.12，包管理器 apk）
 - 设备：`sim_simax1800t`（ramips/mt7621）
 - 主题：Argon 默认（+ argon-config）
 - 插件：OpenClash（内置 mipsle-softfloat Meta 内核）、OpenList2、TTYD、ddnsto
@@ -26,7 +26,7 @@
 | `-1100MHz` | 1100MHz | 内核补丁改 CPU PLL（fbdiv 43→54，`0x362`），约 +25% 性能 |
 
 超频补丁只在 1100MHz job 应用（`scripts/apply-oc1100.sh` 往
-`target/linux/ramips/patches-6.6/` 写 `999-mt7621-oc-1100mhz.patch`）。
+`target/linux/ramips/patches-6.12/` 写 `999-mt7621-oc-1100mhz.patch`）。
 补丁带保护条件：只有原厂时钟设置确为晶振 40MHz、prediv 1、fbdiv 43
 （即 880MHz）时才改 PLL，否则不动；改完读回，后台显示 1100MHz。
 **超频未经真机验证**，且这台无 USB 风扇散热，先默频跑稳再试超频版。
@@ -69,10 +69,9 @@
 
 ## 编译说明
 
-- OpenList2 需要 golang ≥1.25，24.10 的 feed golang 偏旧，
-  `scripts/diy-part2.sh` 按 sbwml 官方说明把
-  `feeds/packages/lang/golang` 换成 `sbwml/packages_lang_golang` 的 `26.x` 分支。
-- OpenClash 内核在编译时下载内置，下载失败或架构不对（非 MIPS）
+- OpenList2 需要 golang ≥1.25，25.12 的 feed golang 默认 1.26，
+  不再需要 24.10 时代替换 golang feed 的 hack。
+  - OpenClash 内核在编译时下载内置，下载失败或架构不对（非 MIPS）
   会让构建直接失败，不会出没内核的固件。
 - ddnsto 来自 linkease 官方源码包（`linkease/nas-packages` 的
   `network/services/ddnsto` + `linkease/nas-packages-luci` 的

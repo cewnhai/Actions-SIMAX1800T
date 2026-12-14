@@ -104,6 +104,7 @@ jobs:
             CONFIG_PACKAGE_luci-app-ttyd \
             CONFIG_PACKAGE_luci-app-ddnsto \
             CONFIG_PACKAGE_ddnsto \
+            CONFIG_PACKAGE_luci-app-autoreboot \
             CONFIG_PACKAGE_zram-swap; do
             if grep -q "^${sym}=y" .config; then
               echo "OK  $sym=y"
@@ -182,7 +183,7 @@ jobs:
             SIM SIMAX1800T (MT7621, MT7905/MT7975 WiFi6, 128MB NAND, 256MB RAM) firmware.
             Source: immortalwrt/immortalwrt openwrt-25.12 (kernel 6.12, apk package manager), device sim_simax1800t.
             Two variants in one release: -880MHz (stock) and -1100MHz (overclocked, untested on real hardware).
-            Argon theme, OpenClash (built-in mipsle-softfloat core) + OpenList2 + TTYD + ddnsto.
+            Argon theme, OpenClash (built-in mipsle-softfloat core) + OpenList2 + TTYD + ddnsto + scheduled reboot (daily 04:00 default).
             Default LAN 192.168.2.1, root with empty password, WiFi SSID 1004 (open, both bands).
 
             Flashing (stock firmware, do NOT flash Breed):

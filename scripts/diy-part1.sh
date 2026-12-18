@@ -1,6 +1,6 @@
 #!/bin/bash
 # Run inside the ImmortalWrt tree before feeds update.
-# Third-party packages: OpenClash + OpenList2 + ddnsto + taskplan   + maofan theme.
+# Third-party packages: OpenClash + OpenList2 + ddnsto + taskplan + maofan theme.
 set -ex
 cd package
 

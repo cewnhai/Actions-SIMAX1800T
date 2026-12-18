@@ -108,6 +108,8 @@ jobs:
             CONFIG_PACKAGE_luci-app-ddnsto \
             CONFIG_PACKAGE_ddnsto \
             CONFIG_PACKAGE_luci-app-taskplan \
+            CONFIG_PACKAGE_luci-theme-maofan \
+            CONFIG_PACKAGE_luci-app-filebrowser \
             CONFIG_PACKAGE_zram-swap; do
             if grep -q "^${sym}=y" .config; then
               echo "OK  $sym=y"

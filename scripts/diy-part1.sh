@@ -39,4 +39,4 @@ grep -nE 'ARCH|PKG_VERSION|DDNSTO_TYPE' ddnsto/Makefile | head -20 || true
 
 # taskplan: scheduled reboot / daily memory clean (sirpdboy, same source as AX3600 build)
 git clone --depth 1 https://github.com/sirpdboy/luci-app-taskplan.git
-test -f luci-app-taskplan/Makefile
+test -f luci-app-taskplan/luci-app-taskplan/Makefile

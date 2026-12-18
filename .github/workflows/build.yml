@@ -5,6 +5,9 @@ permissions:
 
 on:
   workflow_dispatch:
+  schedule:
+    # Weekly Thursday 16:00 Beijing time (08:00 UTC)
+    - cron: '0 8 * * 4'
 
 env:
   REPO_URL: https://github.com/immortalwrt/immortalwrt

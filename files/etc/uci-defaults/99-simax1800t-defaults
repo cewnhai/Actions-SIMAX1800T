@@ -23,12 +23,6 @@ uci -q commit firewall
 uci -q set system.@system[0].zram_size_mb='64'
 uci -q commit system
 
-# Scheduled reboot: daily 04:00 by default (System -> Scheduled Reboot to change/disable)
-uci -q set autoreboot.@autoreboot[0].enable='1'
-uci -q set autoreboot.@autoreboot[0].hour='4'
-uci -q set autoreboot.@autoreboot[0].minute='0'
-uci -q commit autoreboot
-
 # OpenClash: record the built-in core architecture
 uci -q set openclash.config.core_version='linux-mipsle-softfloat'
 uci -q commit openclash

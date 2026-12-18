@@ -1,6 +1,6 @@
 #!/bin/bash
 # Run inside the ImmortalWrt tree before feeds update.
-# Third-party packages: OpenClash + OpenList2 + ddnsto + taskplan.
+# Third-party packages: OpenClash + OpenList2 + ddnsto + taskplan   + maofan theme.
 set -ex
 cd package
 
@@ -40,3 +40,10 @@ grep -nE 'ARCH|PKG_VERSION|DDNSTO_TYPE' ddnsto/Makefile | head -20 || true
 # taskplan: scheduled reboot / daily memory clean (sirpdboy, same source as AX3600 build)
 git clone --depth 1 https://github.com/sirpdboy/luci-app-taskplan.git
 test -f luci-app-taskplan/luci-app-taskplan/Makefile
+
+# MaoFan theme + app: upstream packages/* go under package/maofan/
+git clone --depth 1 https://github.com/huladabang/luci-theme-maofan.git maofan-src
+mkdir -p maofan
+cp -r maofan-src/packages/* maofan/
+rm -rf maofan-src
+test -f maofan/luci-theme-maofan/Makefile

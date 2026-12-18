@@ -6,7 +6,7 @@
 - 源码：[immortalwrt/immortalwrt](https://github.com/immortalwrt/immortalwrt) `openwrt-25.12`（内核 6.12，包管理器 apk）
 - 设备：`sim_simax1800t`（ramips/mt7621）
 - 主题：Argon 默认（+ argon-config）
-- 插件：OpenClash（内置 mipsle-softfloat Meta 内核）、OpenList2、TTYD、ddnsto、定时重启（默认每天 04:00，后台「系统 → 计划重启」可改可关）
+- 插件：OpenClash（内置 mipsle-softfloat Meta 内核）、OpenList2、TTYD、ddnsto、任务设置 taskplan（管控 → 任务设置，含定时重启与清理内存）
   - 外加 zram-swap 64MB 兜底 256MB 内存，中文语言包
   - 没有 Samba / 迅雷 / OAF / EasyMesh / 猫点饭
   - 无 USB 口，OpenList2 数据放内置 NAND（`/etc/openlist2`）；

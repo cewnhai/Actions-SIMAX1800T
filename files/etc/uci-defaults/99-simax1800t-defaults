@@ -1,9 +1,17 @@
 #!/bin/sh
 # First-boot defaults for the SIMAX1800T build.
 
-# Argon as default theme
+# MaoFan as default theme (Argon kept, switchable); wifi_query=cli avoids
+# the collector hammering ubus iwinfo
 uci -q set luci.themes.Argon=/luci-static/argon
-uci -q set luci.main.mediaurlbase=/luci-static/argon
+uci -q set luci.themes.Maofan=/luci-static/maofan
+uci -q set luci.main.mediaurlbase=/luci-static/maofan
+uci -q set maofan.main.wifi_query='cli'
+uci -q commit maofan
+
+# TTYD passwordless: open straight into root shell
+uci -q set ttyd.@ttyd[0].command='/bin/login -f root'
+uci -q commit ttyd
 
 # LuCI session timeout 24h
 uci -q get luci.sauth.sessiontime >/dev/null 2>&1 || {

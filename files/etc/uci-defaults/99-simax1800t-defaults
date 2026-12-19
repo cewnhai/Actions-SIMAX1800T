@@ -10,6 +10,7 @@ uci -q set maofan.main.wifi_query='cli'
 uci -q commit maofan
 
 # TTYD passwordless: open straight into root shell
+uci -q get ttyd.@ttyd[0] >/dev/null 2>&1 || uci add ttyd ttyd >/dev/null
 uci -q set ttyd.@ttyd[0].command='/bin/login -f root'
 uci -q commit ttyd
 

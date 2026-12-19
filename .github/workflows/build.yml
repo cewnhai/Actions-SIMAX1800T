@@ -87,6 +87,7 @@ jobs:
         run: |
           cp "$CONFIG_FILE" openwrt/.config
           mkdir -p openwrt/files
+          mv files/etc/uci-defaults/99-simax1800t-defaults files/etc/uci-defaults/99-simax1800t-defaults-${BUILD_DATE}
           cp -r files/. openwrt/files/
           chmod +x "$GITHUB_WORKSPACE/scripts/diy-part2.sh"
           cd openwrt

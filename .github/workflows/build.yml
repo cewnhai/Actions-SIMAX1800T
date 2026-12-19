@@ -146,7 +146,7 @@ jobs:
           for kind in initramfs-factory initramfs-kernel squashfs-sysupgrade; do
             src="$(ls *sim_simax1800t-${kind}.bin)"
             test -n "$src"
-            cp -v "$src" "$GITHUB_WORKSPACE/firmware/${src%.bin}-${FREQ}.bin"
+            cp -v "$src" "$GITHUB_WORKSPACE/firmware/${src%.bin}-${FREQ}-${BUILD_DATE}.bin"
           done
           cd "$GITHUB_WORKSPACE/firmware"
           ls -lh

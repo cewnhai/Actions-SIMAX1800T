@@ -1,8 +1,29 @@
 #!/bin/sh
 # First-boot defaults for the SIMAX1800T build.
+#
+# This script ships with a per-build timestamped filename, so it runs on
+# the first boot after every keep-settings sysupgrade. The preserve list
+# below is therefore refreshed every time, but the user-visible defaults
+# are applied only once: after the first run a marker file is written and
+# preserved across upgrades, so later flashes never overwrite settings
+# the user changed (theme, TTYD, flow offloading mode, disabled radios).
 
-# MaoFan as default theme (Argon kept, switchable); wifi_query=cli avoids
-# the collector hammering ubus iwinfo
+# Preserve plugin data and credentials across keep-settings sysupgrade:
+# OpenClash/OpenList register no conffiles for these dirs, so sysupgrade
+# would drop nodes/subscriptions and mounts without these entries.
+for p in /etc/openclash/config/ /etc/openclash/custom/ /etc/openclash/rule_provider/ /etc/openclash/proxy_provider/ /etc/openlist2/ /etc/ddnsto/ /etc/passwd /etc/shadow /etc/simax1800t-defaults-applied; do
+    grep -qx "$p" /etc/sysupgrade.conf 2>/dev/null || echo "$p" >> /etc/sysupgrade.conf
+done
+
+[ -f /etc/simax1800t-defaults-applied ] && exit 0
+
+# MaoFan as default theme (Argon kept, switchable); wifi_query=cli is
+# proven correct on this unit's open mt76 driver (dashboard counts both
+# bands correctly), unlike mtwifi units which need auto.
+uci -q get maofan.main >/dev/null 2>&1 || {
+    uci add maofan maofan >/dev/null
+    uci rename "maofan.@maofan[-1]=main"
+}
 uci -q set luci.themes.Argon=/luci-static/argon
 uci -q set luci.themes.Maofan=/luci-static/maofan
 uci -q set luci.main.mediaurlbase=/luci-static/maofan
@@ -23,7 +44,10 @@ uci -q get luci.sauth.sessiontime >/dev/null 2>&1 || {
 uci -q set luci.sauth.sessiontime=86400
 uci -q commit luci
 
-# Software flow offloading on (MT7621 mainline has no nft hw offload here)
+# Software flow offloading on, hardware off: MT7621 has no WED, so WiFi
+# traffic crosses the CPU either way; wired PPE hardware offload can be
+# enabled by the user in firewall settings and will not be reset here
+# after the first run.
 uci -q set firewall.@defaults[0].flow_offloading='1'
 uci -q set firewall.@defaults[0].flow_offloading_hw='0'
 uci -q commit firewall
@@ -37,28 +61,24 @@ uci -q set openclash.config.core_version='linux-mipsle-softfloat'
 uci -q commit openclash
 
 # WiFi: SSID 1004 on both bands, open (no password), radios enabled.
-# uci-defaults re-run on every sysupgrade first boot, even with kept
-# settings, so only apply this to a fresh/stock SSID; never wipe a
-# name/password the user already set.
-for i in 0 1; do
-    uci -q set wireless.@wifi-device[$i].disabled='0'
-    cur=$(uci -q get wireless.@wifi-iface[$i].ssid)
+# Iterate the actual iface sections instead of assuming enumeration
+# order, and only apply stock SSID/encryption to a fresh/stock SSID;
+# never wipe a name/password the user already set.
+for iface in $(uci -q show wireless | sed -n "s/^\(wireless\.[^.]*\)=wifi-iface$/\1/p"); do
+    dev=$(uci -q get "$iface.device")
+    [ -n "$dev" ] && uci -q set "wireless.$dev.disabled=0"
+    cur=$(uci -q get "$iface.ssid")
     case "$cur" in
         ''|OpenWrt*|ImmortalWrt*|LEDE*)
-            uci -q set wireless.@wifi-iface[$i].ssid='1004'
-            uci -q set wireless.@wifi-iface[$i].encryption='none'
-            uci -q delete wireless.@wifi-iface[$i].key
+            uci -q set "$iface.ssid=1004"
+            uci -q set "$iface.encryption=none"
+            uci -q delete "$iface.key"
             ;;
     esac
-    uci -q set wireless.@wifi-iface[$i].disabled='0'
+    uci -q set "$iface.disabled=0"
 done
 uci -q commit wireless
+uci -q commit luci
 
-# Preserve OpenClash/OpenList data across keep-settings sysupgrade:
-# their packages register no conffiles for these dirs, so sysupgrade
-# would drop nodes/subscriptions and mounts without these entries.
-for p in /etc/openclash/config/ /etc/openclash/custom/ /etc/openclash/rule_provider/ /etc/openclash/proxy_provider/ /etc/openlist2/ /etc/ddnsto/ /etc/passwd /etc/shadow; do
-    grep -qx "$p" /etc/sysupgrade.conf 2>/dev/null || echo "$p" >> /etc/sysupgrade.conf
-done
-
+touch /etc/simax1800t-defaults-applied
 exit 0

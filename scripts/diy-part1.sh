@@ -17,12 +17,22 @@ PIN_MAOFAN=81dc08a8549209b0333bfa420e911fee662fccf5
 
 # Clone exactly one pinned commit, optionally sparse-checking out a subdir.
 # $1 repo, $2 commit, $3 subdir in repo (empty = whole repo), $4 dest dir
+# rm can race git background maintenance writing into .git
+# ("Directory not empty"); retry a few times.
+rm_rf() {
+  for _ in 1 2 3 4 5; do
+    rm -rf "$1" 2>/dev/null && return 0
+    sleep 2
+  done
+  rm -rf "$1"
+}
+
 pinned_pkg() {
-  git clone --filter=blob:none --no-checkout "$1" "$4.tmp"
+  git -c gc.auto=0 -c maintenance.auto=false clone --filter=blob:none --no-checkout "$1" "$4.tmp"
   if [ -n "$3" ]; then
     (cd "$4.tmp" && git sparse-checkout set "$3" && git checkout -q "$2")
     mv "$4.tmp/$3" "$4"
-    rm -rf "$4.tmp"
+    rm_rf "$4.tmp"
   else
     (cd "$4.tmp" && git checkout -q "$2")
     mv "$4.tmp" "$4"
@@ -59,7 +69,7 @@ test -f luci-app-taskplan/luci-app-taskplan/Makefile
 pinned_pkg https://github.com/huladabang/luci-theme-maofan.git "$PIN_MAOFAN" "" maofan-src
 mkdir -p maofan
 cp -r maofan-src/packages/* maofan/
-rm -rf maofan-src
+rm_rf maofan-src
 test -f maofan/luci-theme-maofan/Makefile
 test -f maofan/luci-app-maofan/Makefile
 test -f maofan/maofan-data/Makefile

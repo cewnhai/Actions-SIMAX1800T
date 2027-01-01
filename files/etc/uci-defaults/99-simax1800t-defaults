@@ -11,9 +11,14 @@
 # Preserve plugin data and credentials across keep-settings sysupgrade:
 # OpenClash/OpenList register no conffiles for these dirs, so sysupgrade
 # would drop nodes/subscriptions and mounts without these entries.
-for p in /etc/openclash/config/ /etc/openclash/custom/ /etc/openclash/rule_provider/ /etc/openclash/proxy_provider/ /etc/openlist2/ /etc/ddnsto/ /etc/passwd /etc/shadow /etc/simax1800t-defaults-applied; do
+for p in /etc/openclash/config/ /etc/openclash/custom/ /etc/openlist2/ /etc/ddnsto/ /etc/passwd /etc/shadow /etc/simax1800t-defaults-applied; do
     grep -qx "$p" /etc/sysupgrade.conf 2>/dev/null || echo "$p" >> /etc/sysupgrade.conf
 done
+
+# OpenClash core/rules are NOT preserved: core ships in firmware, rules
+# re-download; keeping them bloated the sysupgrade backup past /tmp size
+# and silently aborted keep-settings flashes. Drop stale entries too.
+sed -i '\#^/etc/openclash/rule_provider/$#d; \#^/etc/openclash/proxy_provider/$#d' /etc/sysupgrade.conf 2>/dev/null
 
 [ -f /etc/simax1800t-defaults-applied ] && exit 0
 
@@ -78,6 +83,22 @@ for iface in $(uci -q show wireless | sed -n "s/^\(wireless\.[^.]*\)=wifi-iface$
 done
 uci -q commit wireless
 uci -q commit luci
+
+# Performance: packet steering spreads softirq across both MT7621 cores;
+# irqbalance moves hardware IRQs off the busy core. TWT responder off
+# (home clients gain nothing, some choke on it); do not kick weak-signal
+# clients on low ACK.
+uci -q set network.globals.packet_steering='1'
+uci -q commit network
+uci -q set irqbalance.irqbalance.enabled='1'
+uci -q commit irqbalance
+for dev in $(uci -q show wireless | sed -n "s/^\(wireless\.[^.]*\)=wifi-device$/\1/p"); do
+    uci -q set "$dev.he_twt_responder=0"
+done
+for iface in $(uci -q show wireless | sed -n "s/^\(wireless\.[^.]*\)=wifi-iface$/\1/p"); do
+    uci -q set "$iface.disassoc_low_ack=0"
+done
+uci -q commit wireless
 
 touch /etc/simax1800t-defaults-applied
 exit 0

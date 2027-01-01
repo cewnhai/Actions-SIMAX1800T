@@ -102,7 +102,6 @@ jobs:
           for sym in \
             CONFIG_TARGET_ramips_mt7621_DEVICE_sim_simax1800t \
             CONFIG_PACKAGE_luci-theme-argon \
-            CONFIG_PACKAGE_luci-app-argon-config \
             CONFIG_PACKAGE_maofan-data \
             CONFIG_PACKAGE_maofan-stun \
             CONFIG_PACKAGE_luci-app-maofan \

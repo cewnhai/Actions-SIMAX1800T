@@ -20,7 +20,7 @@ PATCH_DIR="target/linux/ramips/patches-6.12"
 PATCH_FILE="$PATCH_DIR/999-mt7621-oc-1100mhz.patch"
 
 grep -q '^KERNEL_PATCHVER:=6.12' target/linux/ramips/Makefile || {
-  echo "ERROR: ramips KERNEL_PATCHVER is not 6.6, OC patch not verified for this kernel" >&2
+  echo "ERROR: ramips KERNEL_PATCHVER is not 6.12, OC patch not verified for this kernel" >&2
   exit 1
 }
 test -d "$PATCH_DIR" || { echo "ERROR: $PATCH_DIR not found" >&2; exit 1; }

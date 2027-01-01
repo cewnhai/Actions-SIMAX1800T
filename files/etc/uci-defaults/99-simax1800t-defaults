@@ -44,12 +44,11 @@ uci -q get luci.sauth.sessiontime >/dev/null 2>&1 || {
 uci -q set luci.sauth.sessiontime=86400
 uci -q commit luci
 
-# Software flow offloading on, hardware off: MT7621 has no WED, so WiFi
-# traffic crosses the CPU either way; wired PPE hardware offload can be
-# enabled by the user in firewall settings and will not be reset here
-# after the first run.
+# Flow offloading on, hardware included: MT7621 has no WED so WiFi
+# traffic crosses the CPU either way, but wired ports get PPE hardware
+# offload. Applied once via the marker above; later user changes stick.
 uci -q set firewall.@defaults[0].flow_offloading='1'
-uci -q set firewall.@defaults[0].flow_offloading_hw='0'
+uci -q set firewall.@defaults[0].flow_offloading_hw='1'
 uci -q commit firewall
 
 # zram swap 64MB (256MB RAM, OpenClash + OpenList2 OOM safety net)

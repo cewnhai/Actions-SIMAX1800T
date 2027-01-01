@@ -171,7 +171,7 @@ jobs:
           cp -v openwrt/.config "firmware/simax1800t-${BUILD_DATE}-${FREQ}.config"
           cd openwrt/bin/targets/ramips/mt7621
           ls -lh *sim_simax1800t*
-          for kind in initramfs-factory initramfs-kernel squashfs-sysupgrade; do
+          for kind in initramfs-factory initramfs-kernel squashfs-sysupgrade squashfs-factory; do
             count="$(ls *sim_simax1800t-${kind}.bin | wc -l)"
             [ "$count" = "1" ] || { echo "ERROR: expected 1 ${kind} image, found $count" >&2; exit 1; }
             src="$(ls *sim_simax1800t-${kind}.bin)"

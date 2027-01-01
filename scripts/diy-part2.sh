@@ -35,3 +35,29 @@ cp "$tmp/clash" files/etc/openclash/core/clash_meta
 chmod +x files/etc/openclash/core/clash_meta
 # Fail the build if the downloaded core is not a MIPS binary
 file files/etc/openclash/core/clash_meta | tee /dev/stderr | grep -qi 'MIPS'
+
+# Also produce a raw factory image (kernel padded to KERNEL_SIZE + UBI)
+# that the stock U-Boot can write directly to the firmware partition.
+# Upstream only ships sysupgrade-tar + initramfs for this board; the
+# recipe matches hiwifi_hc5962 / jcg_q20 (same NAND layout style).
+python3 - <<'PYEOF'
+import pathlib
+p = pathlib.Path("target/linux/ramips/image/mt7621.mk")
+s = p.read_text()
+old = """define Device/sim_simax1800t
+  $(Device/haier-sim_wr1800k)
+  DEVICE_VENDOR := SIM
+  DEVICE_MODEL := SIMAX1800T
+endef"""
+new = """define Device/sim_simax1800t
+  $(Device/haier-sim_wr1800k)
+  DEVICE_VENDOR := SIM
+  DEVICE_MODEL := SIMAX1800T
+  IMAGES += factory.bin
+  IMAGE/factory.bin := append-kernel | pad-to $$(KERNEL_SIZE) | append-ubi | check-size
+endef"""
+assert s.count(old) == 1, "sim_simax1800t device block not found exactly once"
+p.write_text(s.replace(old, new))
+print("factory image added to sim_simax1800t")
+PYEOF
+grep -A6 'define Device/sim_simax1800t' target/linux/ramips/image/mt7621.mk
